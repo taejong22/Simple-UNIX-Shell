@@ -4,6 +4,11 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <dirent.h>
+#include <sys/stat.h>
 
 #define BUF_SIZE 1024 // 버퍼 크기
 
@@ -153,23 +158,102 @@ int cmd_grep(int argc, char* argv[]){
     return 0;
 }
 
-/* 테스트용 임시 구현부 */
-int cmd_ls(int argc, char* argv[]) {
+int cmd_ls(int argc, char* argv[]){
+    DIR* dir;
+    struct dirent* entry;
+    const char* path = "."; // 기본값은 현재 디렉터리
+
+    if (argc > 2 || (argc == 2 && argv[1][0] == '-')){
+        fprintf(stderr, "Usage: ls [directory]\n");
+        return 1;
+    } // 인자 개수 및 옵션 확인
+
+    if (argc == 2){
+        path = argv[1];
+    } // 디렉터리 경로가 입력된 경우
+
+    dir = opendir(path);
+    if (dir == NULL){
+        perror("ls");
+        return 1;
+    } // 디렉터리 열기 및 오류 확인
+
+    while (1){
+        errno = 0;
+        entry = readdir(dir);
+        if (entry == NULL){
+            if (errno != 0){
+                perror("ls");
+                closedir(dir);
+                return 1;
+            } // 디렉터리 읽기 오류 확인
+            break; // 모든 항목을 읽은 경우
+        }
+        if (entry->d_name[0] != '.'){
+            printf("%s\n", entry->d_name);
+        } // 숨김 파일을 제외하고 이름 출력
+    }
+
+    if (closedir(dir) < 0){
+        perror("ls");
+        return 1;
+    } // 열린 디렉터리 닫기
     return 0;
 }
 
-int cmd_pwd(int argc, char* argv[]) {
+int cmd_pwd(int argc, char* argv[]){
+    char path[4096];
+    (void)argv; // 사용하지 않는 매개변수
+
+    if (argc != 1){
+        fprintf(stderr, "Usage: pwd\n");
+        return 1;
+    } // 인자 개수 확인
+
+    if (getcwd(path, sizeof(path)) == NULL){
+        perror("pwd");
+        return 1;
+    } // 현재 작업 디렉터리의 절대 경로 가져오기
+
+    printf("%s\n", path);
+    return 0;
+}
+int cmd_mkdir(int argc, char* argv[]){
+    if (argc != 2 || argv[1][0] == '-'){
+        fprintf(stderr, "Usage: mkdir <directory>\n");
+        return 1;
+    } // 인자 개수 및 옵션 확인
+
+    if (mkdir(argv[1], 0777) < 0){
+        perror("mkdir");
+        return 1;
+    } // 디렉터리 생성 (실제 권한에는 umask 적용)
     return 0;
 }
 
-int cmd_mkdir(int argc, char* argv[]) {
+
+int cmd_rmdir(int argc, char* argv[]){
+    if (argc != 2 || argv[1][0] == '-'){
+        fprintf(stderr, "Usage: rmdir <directory>\n");
+        return 1;
+    } // 인자 개수 및 옵션 확인
+
+    if (rmdir(argv[1]) < 0){
+        perror("rmdir");
+        return 1;
+    } // 비어 있는 디렉터리 삭제
     return 0;
 }
 
-int cmd_rmdir(int argc, char* argv[]) {
-    return 0;
-}
+int cmd_ln(int argc, char* argv[]){
+    if (argc != 3 || argv[1][0] == '-' || argv[2][0] == '-'){
+        fprintf(stderr, "Usage: ln <source> <destination>\n");
+        return 1;
+    } // 인자 개수 및 옵션 확인
 
-int cmd_ln(int argc, char* argv[]) {
+    if (link(argv[1], argv[2]) < 0){
+        perror("ln");
+        return 1;
+    } // 원본 파일과 동일한 inode를 참조하는 하드 링크 생성
     return 0;
 }

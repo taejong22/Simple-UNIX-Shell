@@ -18,7 +18,7 @@ void signal_action(int signo) {
     }
 
     else if(signo == SIGTSTP) {
-        signal(signo, SIG_DFL);
+        signal(SIGQUIT, SIG_DFL);
         raise(SIGQUIT);
     }
 }
