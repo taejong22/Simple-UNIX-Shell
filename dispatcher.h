@@ -7,7 +7,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-typedef enum {
+typedef enum
+{
     UNKNOWN,
     LS,
     PWD,
@@ -20,19 +21,25 @@ typedef enum {
     MV,
     CAT,
     GREP,
-    EXIT
+    EXIT,
+    CLEAR,
+    ECHO,
+    SLEEP,
+    WHOAMI,
+    HOSTNAME
 } CommandType;
 
-typedef int (*CommandHandler)(int argc, char* argv[]);
+typedef int (*CommandHandler)(int argc, char *argv[]);
 
-typedef struct {
+typedef struct
+{
     CommandType type;
-    const char* command_name; // 명령어 이름
+    const char *command_name; // 명령어 이름
     CommandHandler handler;   // 실행할 함수 포인터
     bool requires_parent;     // 부모 프로세스에서 실행할지 여부
 
 } CommandEntry;
 
-const CommandEntry* findCommand(const char* command_name);
+const CommandEntry *findCommand(const char *command_name);
 
 #endif // DISPATCHER_H

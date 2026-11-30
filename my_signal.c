@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <signal.h>
 
-void set_sigaction(int signo, SigHandler func) {
+void set_sigaction(int signo, SigHandler func)
+{
     struct sigaction sa;
     sa.sa_handler = func;
     sigemptyset(&sa.sa_mask);
@@ -11,13 +12,16 @@ void set_sigaction(int signo, SigHandler func) {
     sigaction(signo, &sa, NULL);
 }
 
-void signal_action(int signo) {
-    if(signo == SIGINT) {
+void signal_action(int signo)
+{
+    if (signo == SIGINT)
+    {
         signal(signo, SIG_DFL);
         raise(SIGINT);
     }
 
-    else if(signo == SIGTSTP) {
+    else if (signo == SIGTSTP)
+    {
         signal(SIGQUIT, SIG_DFL);
         raise(SIGQUIT);
     }
