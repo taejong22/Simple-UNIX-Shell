@@ -1,0 +1,175 @@
+#include "external_command.h"
+
+#include <stdio.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <string.h>
+
+#define BUF_SIZE 1024 // 버퍼 크기
+
+int cmd_cp(int argc, char* argv[]){
+    char buf[BUF_SIZE];
+    ssize_t bytes;
+
+    if (argc != 3){
+        fprintf(stderr, "Usage: cp <source> <destination>\n");
+        return 1;
+    } // 인자 개수 확인 (cp <원본파일> <대상파일>)
+
+    int src = open(argv[1], O_RDONLY); // 원본 파일 열기
+    if (src < 0){
+        perror("cp");
+        return 1;
+    } // 파일 없으면 에러 출력
+
+    // 대상 파일을 쓰기 전용으로 열기
+    // 없으면 생성, 있으면 기존 내용 삭제
+    int dest = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (dest < 0){
+        perror("cp");
+        close(src); // 원본 파일 닫기
+        return 1;
+    } 
+
+    while ((bytes = read(src, buf, sizeof(buf))) > 0){
+        write(dest, buf, bytes);
+    } // 원본 파일 끝에 도달할 때까지 1024바이트씩 반복해서 읽고 씀
+
+    if (bytes < 0){
+        perror("cp");
+        close(src);
+        close(dest);
+        return 1;
+    } // read() 오류 발생 출력
+
+    close(src);
+    close(dest);
+    return 0;
+}
+
+int cmd_rm(int argc, char* argv[]){
+    if (argc != 2){
+        fprintf(stderr, "Usage: rm <file>\n");
+        return 1;
+    } // 인자 개수 확인 (rm <파일>)
+
+    if(unlink(argv[1]) < 0){
+        perror("rm");
+        return 1;
+    }
+
+    return 0;
+}
+
+int cmd_mv(int argc, char* argv[]){
+    if (argc != 3) {
+        fprintf(stderr, "Usage: mv <source> <destination>\n");
+        return 1;
+    } // 인자 개수 확인 (mv <원본경로> <대상경로>)
+
+    if (rename(argv[1], argv[2]) < 0) {
+        perror("mv");
+        return 1;
+    } // rename() 시스템 콜로 수행
+
+    return 0;
+}
+
+int cmd_cat(int argc, char* argv[]){
+    // 파일 인자 없음 ->  기본값으로 표준 입력 사용 
+    int fd = STDIN_FILENO;
+    char buf[BUF_SIZE];
+    ssize_t bytes;
+
+    if (argc > 2){
+        fprintf(stderr, "Usage: cat [file]\n");
+        return 1;
+    } // 인자 개수 확인 (cat <파일>)
+
+    if(argc == 2){
+        fd = open(argv[1], O_RDONLY);
+
+        if (fd < 0){
+            perror("cat");
+            return 1;
+        }
+    } // 파일명이 인자로 들어온 경우 -> 해당 파일을 읽기 전용으로 열기
+
+    while ((bytes = read(fd, buf, sizeof(buf))) > 0){
+        write(STDOUT_FILENO, buf, bytes);
+    } // 파일에서 데이터를 읽어 표준 출력(1번 fd)으로 출력
+
+    if (bytes < 0){
+        perror("cat");
+        if (argc == 2){
+            close(fd);
+        }
+        return 1;
+    } // 파일 읽기 오류 확인
+
+    if(argc == 2) {
+        close(fd);
+    } // 직접 열었던 파일만 닫기
+
+    return 0;
+}
+
+int cmd_grep(int argc, char* argv[]){
+    // 파일 인자 없으면 표준입력에서 검색
+    FILE* fp = stdin;
+    char buf[BUF_SIZE];
+
+    if(argc < 2 || argc > 3){
+        fprintf(stderr, "Usage: grep <pattern> [file]\n");
+        return 1;
+    } // 인자 개수 확인 (최소 명령어와 찾을 패턴 2개 필요함)
+
+    if(argc == 3){
+        fp = fopen(argv[2], "r");
+        if (fp == NULL) {
+            perror("grep");
+            return 1;
+        }
+    } // 파일 입력되면 해당 파일 열기
+
+    while (fgets(buf, sizeof(buf), fp) != NULL) {
+        if (strstr(buf, argv[1]) != NULL){
+            printf("%s", buf); 
+        } // 현재 줄 안에 찾는 문자열이 포함되어 있는지 확인
+    } // 파일 끝까지 한 줄씩 읽으면서 검색
+
+    if (ferror(fp)){
+        perror("grep");
+        if (argc == 3){
+            fclose(fp);
+        }
+        return 1;
+    } // 파일 읽기 오류 출력
+
+    if(argc == 3){
+        fclose(fp);
+    }
+
+    return 0;
+}
+
+/* 테스트용 임시 구현부 */
+int cmd_ls(int argc, char* argv[]) {
+    return 0;
+}
+
+int cmd_pwd(int argc, char* argv[]) {
+    return 0;
+}
+
+int cmd_mkdir(int argc, char* argv[]) {
+    return 0;
+}
+
+int cmd_rmdir(int argc, char* argv[]) {
+    return 0;
+}
+
+int cmd_ln(int argc, char* argv[]) {
+    return 0;
+}

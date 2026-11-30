@@ -1,0 +1,15 @@
+# 실행 파일
+/shell
+
+# 오브젝트 파일
+*.o
+
+# 테스트 파일
+/numbers.txt
+/output.txt
+/result.txt
+/large.txt
+
+# 디버깅 파일
+core
+core.*
