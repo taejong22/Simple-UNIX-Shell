@@ -87,6 +87,9 @@ int main() {
             continue;
         }
 
+        // --------------------------------
+        // 외부 및 후경 명령어 처리
+        // --------------------------------
         if (executeCommands(parsed_commands, command_count, background) < 0) {
             fprintf(stderr, "명령어 실행에 실패했습니다.\n");
         }
